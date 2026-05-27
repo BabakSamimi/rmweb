@@ -39,9 +39,33 @@ func (pt *PassThru) Read( p []byte ) ( int , error ) {
 
 ///////////////////////////////////////////////////////////////////////////////
 //
+// Recursively collect all non-folder descendants of a folder UUID
+
+func expand_folder( the_files map[string]DocInfo , folder_uuid string , result map[string]bool ) {
+    for uuid , info := range the_files {
+        if info.parent == folder_uuid {
+            if info.folder {
+                expand_folder( the_files , uuid , result )
+            } else {
+                result[uuid] = true
+            }
+        }
+    }
+}
+
+///////////////////////////////////////////////////////////////////////////////
+//
 // Select and download one or more files
 
 func do_download( args ...string ) {
+
+    ////////////////////////////////////////
+    // Mirror mode: delegate entirely to do_sync
+
+    if flag_sync {
+        do_sync( args... )
+        return
+    }
 
     ////////////////////////////////////////
     // Read the contents of the tablet
@@ -96,6 +120,21 @@ func do_download( args ...string ) {
     }
 
     ////////////////////////////////////////////////////////////
+    // If recursive, expand any matched folders to their contents
+
+    if flag_recursive {
+        expanded := make( map[string]bool )
+        for uuid := range get_uuids {
+            if the_files[uuid].folder {
+                expand_folder( the_files , uuid , expanded )
+            } else {
+                expanded[uuid] = true
+            }
+        }
+        get_uuids = expanded
+    }
+
+    ////////////////////////////////////////////////////////////
     // Build and sort a list of filenames
 
     var get_names []string
@@ -123,17 +162,39 @@ func do_download( args ...string ) {
             lname_pdf   := the_files[uuid].full_name + ".pdf"
             lname_rmdoc := the_files[uuid].full_name + ".rmdoc"
 
-            if ! flag_overwrite {
-                lname_pdf   = safe_filename( lname_pdf   )
-                lname_rmdoc = safe_filename( lname_rmdoc )
-            }
+            if flag_skip {
 
-            if flag_dl_pdf {
-                download_pdf( uuid , lname_pdf )
-            }
+                if flag_dl_pdf {
+                    if file_exists( lname_pdf ) {
+                        fmt.Printf( "Skipping    '%s'\n" , lname_pdf )
+                    } else {
+                        download_pdf( uuid , lname_pdf )
+                    }
+                }
 
-            if flag_dl_rmdoc {
-                download_rmdoc( uuid , lname_rmdoc )
+                if flag_dl_rmdoc {
+                    if file_exists( lname_rmdoc ) {
+                        fmt.Printf( "Skipping    '%s'\n" , lname_rmdoc )
+                    } else {
+                        download_rmdoc( uuid , lname_rmdoc )
+                    }
+                }
+
+            } else {
+
+                if ! flag_overwrite {
+                    lname_pdf   = safe_filename( lname_pdf   )
+                    lname_rmdoc = safe_filename( lname_rmdoc )
+                }
+
+                if flag_dl_pdf {
+                    download_pdf( uuid , lname_pdf )
+                }
+
+                if flag_dl_rmdoc {
+                    download_rmdoc( uuid , lname_rmdoc )
+                }
+
             }
         }
     }

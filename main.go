@@ -41,6 +41,9 @@ var (
 var flag_debug      bool    = false
 var flag_overwrite  bool    = false
 var flag_collapse   bool    = false
+var flag_recursive  bool    = false
+var flag_skip       bool    = false
+var flag_sync       bool    = false
 var tablet_addr     string  = "10.11.99.1"
 var flag_dl_pdf     bool    = false         // default is set in main() below
 var flag_dl_rmdoc   bool    = false         // default is set in main() below
@@ -86,10 +89,22 @@ Options
 
 -a      Download all available file types.
 
+-r      Recursively download all documents within matching folders.
+
 -c      Collapse filenames, i.e. don't create any sub-directories.
         All files will be written to the current directory.
 
 -f      Overwrite existing files.
+
+-s      Skip files that already exist. Intended for continuous backups
+        where you don't want to re-download files you already have.
+
+-m      Mirror: make the local folder an exact copy of the tablet folder.
+        Missing files are downloaded; local files no longer on the tablet
+        are deleted; empty directories are cleaned up. When a pattern is
+        given (e.g. 'KTH'), only that folder tree is mirrored. Without a
+        pattern, the entire tablet is mirrored. Only files with the
+        managed extensions (.pdf, .rmdoc) are ever removed.
 
 -I ___  Specify the tablet's IP address. Default is '10.11.99.1',
         which the tablet uses when connected via USB cable. Note that
@@ -167,6 +182,9 @@ func main() {
     flag.BoolVar  ( &flag_debug     , "D" , flag_debug     , "" )
     flag.BoolVar  ( &flag_overwrite , "f" , flag_overwrite , "" )
     flag.BoolVar  ( &flag_collapse  , "c" , flag_collapse  , "" )
+    flag.BoolVar  ( &flag_recursive , "r" , flag_recursive , "" )
+    flag.BoolVar  ( &flag_skip      , "s" , flag_skip      , "" )
+    flag.BoolVar  ( &flag_sync      , "m" , flag_sync      , "" )
     flag.StringVar( &tablet_addr    , "I" , tablet_addr    , "" )
     flag.BoolVar  ( &want_pdf       , "p" , want_pdf       , "" )
     flag.BoolVar  ( &want_rmdoc     , "d" , want_rmdoc     , "" )
